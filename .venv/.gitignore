@@ -1,0 +1,17 @@
+# Entorno virtual de Python
+.venv/
+venv/
+env/
+
+# Credenciales y variables de entorno (nunca subir contraseñas)
+.env
+.env.*
+!.env.example
+
+# Archivos compilados y caché de Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Archivos de Visual Studio Code
+.vscode/

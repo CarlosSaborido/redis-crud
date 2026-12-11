@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ranking en Tiempo Real</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #fab115;
+      --silver: #b4b7bb;
+      --bronze: #a15c23;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+    }
+
+    header {
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 1rem;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      letter-spacing: 0.02em;
+    }
+
+    .meta {
+      margin-top: 0.5rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .ranking-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .row {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 0.75rem 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-left: 4px solid #475569;
+      transition: transform 0.15s ease;
+    }
+
+    .left {
+      display: flex;
+      align-items: baseline;
+      gap: 0.85rem;
+    }
+
+    .pos {
+      color: var(--muted);
+      font-weight: 700;
+      min-width: 2.6rem;
+    }
+
+    .name {
+      font-weight: 600;
+    }
+
+    .score {
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    /* Tamaños escalonados de mayor a menor puntuación */
+    .row.pos-1 {
+      padding: 1.1rem 1.35rem;
+      border-left-color: var(--gold);
+    }
+    .row.pos-1 .pos,
+    .row.pos-1 .name,
+    .row.pos-1 .score {
+      font-size: 1.85rem;
+    }
+    .row.pos-1 .pos,
+    .row.pos-1 .score {
+      color: var(--gold);
+    }
+
+    .row.pos-2 {
+      padding: 0.95rem 1.2rem;
+      border-left-color: var(--silver);
+    }
+    .row.pos-2 .pos,
+    .row.pos-2 .name,
+    .row.pos-2 .score {
+      font-size: 1.45rem;
+    }
+    .row.pos-2 .pos,
+    .row.pos-2 .score {
+      color: var(--silver);
+    }
+
+    .row.pos-3 {
+      padding: 0.85rem 1.15rem;
+      border-left-color: var(--bronze);
+    }
+    .row.pos-3 .pos,
+    .row.pos-3 .name,
+    .row.pos-3 .score {
+      font-size: 1.22rem;
+    }
+    .row.pos-3 .pos,
+    .row.pos-3 .score {
+      color: var(--bronze);
+    }
+
+    .row.pos-mid .pos,
+    .row.pos-mid .name,
+    .row.pos-mid .score {
+      font-size: 1rem;
+    }
+
+    .row.pos-low {
+      padding: 0.55rem 1rem;
+      opacity: 0.85;
+    }
+    .row.pos-low .pos,
+    .row.pos-low .name,
+    .row.pos-low .score {
+      font-size: 0.85rem;
+    }
+
+    .empty {
+      background: var(--card);
+      padding: 1.5rem;
+      border-radius: 10px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Ranking de Puntuaciones</h1>
+      <p class="meta" id="last-event">Cargando último evento...</p>
+    </header>
+
+    <main class="ranking-list" id="ranking-list">
+      <div class="empty">Cargando ranking...</div>
+    </main>
+  </div>
+
+  <script>
+    function tierClass(position) {
+      if (position === 1) return "pos-1";
+      if (position === 2) return "pos-2";
+      if (position === 3) return "pos-3";
+      if (position <= 6) return "pos-mid";
+      return "pos-low";
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    async function refreshRanking() {
+      try {
+        const res = await fetch("/api/ranking", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        document.getElementById("last-event").textContent =
+          `Último cambio: ${data.last_event}`;
+
+        const listEl = document.getElementById("ranking-list");
+        if (!data.players || data.players.length === 0) {
+          listEl.innerHTML = `<div class="empty">Todavía no hay jugadores en el ranking.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = data.players
+          .map(
+            (p) => `
+              <article class="row ${tierClass(p.position)}" title="${escapeHtml(p.tag)}">
+                <div class="left">
+                  <span class="pos">#${p.position}</span>
+                  <span class="name">${escapeHtml(p.name)}</span>
+                </div>
+                <span class="score">${escapeHtml(String(p.score))} pts</span>
+              </article>
+            `
+          )
+          .join("");
+      } catch (err) {
+        console.error("Error actualizando ranking:", err);
+      }
+    }
+
+    refreshRanking();
+    setInterval(refreshRanking, 1000);
+  </script>
+</body>
+</html>
