@@ -17,7 +17,7 @@ funcion que limpia la consola!!
 def clear_console() -> None:
     os.system("cls" if os.name == "nt" else "clear")
 
-
+# 
 
 """ 
 Regoge y muestra los primeros 15 jugadores de la base de datos ordenados de mayor a menor
