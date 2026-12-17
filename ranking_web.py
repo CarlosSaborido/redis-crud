@@ -69,7 +69,7 @@ class RankingHandler(BaseHTTPRequestHandler):
 def main() -> None:
     redis_client.ping()
     server = ThreadingHTTPServer((HOST, PORT), RankingHandler)
-    print(f"Ranking web disponible en http://{HOST}:{PORT} (Ctrl + C para salir)")
+    print(f"Ranking web disponible en http://{HOST}:{PORT} ")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
